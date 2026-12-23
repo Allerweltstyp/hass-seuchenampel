@@ -1,0 +1,118 @@
+"""RKI-Abfrage, geprüft an echten Antworten vom 23.12.2026."""
+from pathlib import Path
+
+import aiohttp
+import pytest
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+from custom_components.seuchenampel import survstat
+from custom_components.seuchenampel.survstat import SurvStatError
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def fixture(region, measure):
+    return (FIXTURES / f"{region}_{measure}_2026.xml").read_text()
+
+
+class Rki:
+    """Beantwortet Abfragen wie der RKI-Dienst und merkt sie sich."""
+
+    def __init__(self, change=lambda xml: xml):
+        self.requests = []
+        self.change = change
+
+    async def __call__(self, method, url, data):
+        body = data.decode()
+        self.requests.append(body)
+        region = "oldenburg" if "[03403]" in body else "deutschland"
+        measure = "incidence" if "<rki:Measures>Incidence<" in body else "count"
+        return self.change(fixture(region, measure))
+
+
+@pytest.fixture
+def rki(aioclient_mock):
+    from pytest_homeassistant_custom_component.test_util.aiohttp import AiohttpClientMockResponse
+
+    def install(change=lambda xml: xml):
+        service = Rki(change)
+
+        async def answer(method, url, data):
+            return AiohttpClientMockResponse(method, url, text=await service(method, url, data))
+
+        aioclient_mock.post(survstat.URL, side_effect=answer)
+        return service
+
+    return install
+
+
+def test_antwort_lesen():
+    weeks = survstat.parse(fixture("deutschland", "incidence"))
+    assert weeks[(2026, 51)]["Influenza, saisonal"] == 15.12
+    assert (2026, 50) in weeks
+
+
+def test_leere_zelle_fehlt():
+    weeks = survstat.parse(fixture("oldenburg", "count"))
+    assert weeks[(2026, 51)]["COVID-19"] == 24
+    assert "RSV (Meldepflicht gemäß IfSG)" not in weeks[(2026, 51)]
+
+
+def test_tausenderpunkt():
+    xml = fixture("deutschland", "incidence").replace(">15,12<", ">1.234,5<")
+    assert survstat.parse(xml)[(2026, 51)]["Influenza, saisonal"] == 1234.5
+
+
+@pytest.mark.parametrize("text", [
+    "<html><body>Wartungsarbeiten</body></html>", "kein XML", "", "<a/>",
+    "<!DOCTYPE x [<!ENTITY e 'e'>]><x>&e;</x>",
+])
+def test_unbrauchbare_antwort(text):
+    with pytest.raises(SurvStatError):
+        survstat.parse(text)
+
+
+async def test_abruf(hass, rki):
+    rki()
+    data = await survstat.fetch(async_get_clientsession(hass), (2026, 51))
+    assert data["week"] == [2026, 51]
+    assert data["values"]["deutschland"]["grippe"] == {
+        "inzidenz": 15.12, "fallzahl": 12640, "inzidenz_vorwoche": 9.7, "fallzahl_vorwoche": 8109,
+    }
+    assert data["values"]["oldenburg"]["corona"] == {
+        "inzidenz": 13.59, "fallzahl": 24, "inzidenz_vorwoche": 17.55, "fallzahl_vorwoche": 31,
+    }
+
+
+async def test_keine_meldung_in_oldenburg_ist_null(hass, rki):
+    rki()
+    data = await survstat.fetch(async_get_clientsession(hass), (2026, 51))
+    assert data["values"]["oldenburg"]["rsv"]["inzidenz"] == 0
+    assert data["values"]["oldenburg"]["rsv"]["fallzahl"] == 0
+
+
+async def test_umbenannte_krankheit_ist_ein_fehler(hass, rki):
+    rki(lambda xml: xml.replace("Influenza, saisonal", "Grippe (neu)"))
+    with pytest.raises(SurvStatError, match="Influenza"):
+        await survstat.fetch(async_get_clientsession(hass), (2026, 51))
+
+
+async def test_fehlende_woche_ist_ein_fehler(hass, rki):
+    rki(lambda xml: xml.replace("2026-KW51", "2026-KW40"))
+    with pytest.raises(SurvStatError, match="KW 51"):
+        await survstat.fetch(async_get_clientsession(hass), (2026, 51))
+
+
+async def test_erste_woche_fragt_zwei_jahre_ab(hass, rki):
+    service = rki(lambda xml: xml.replace("2026-KW51", "2027-KW01").replace("2026-KW50", "2026-KW53"))
+    data = await survstat.fetch(async_get_clientsession(hass), (2027, 1))
+    years = {y for y in ("2025", "2026", "2027") if any(f"[WeekYear].&amp;[{y}]" in r for r in service.requests)}
+    assert years == {"2026", "2027"}
+    assert data["values"]["deutschland"]["grippe"]["inzidenz_vorwoche"] == 9.7
+
+
+@pytest.mark.parametrize("failure", [{"status": 500}, {"exc": TimeoutError()}, {"exc": aiohttp.ClientError()}])
+async def test_dienst_nicht_erreichbar(hass, aioclient_mock, failure):
+    aioclient_mock.post(survstat.URL, **failure)
+    with pytest.raises(SurvStatError):
+        await survstat.fetch(async_get_clientsession(hass), (2026, 51))
