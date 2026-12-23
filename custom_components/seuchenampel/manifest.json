@@ -1,0 +1,14 @@
+{
+  "domain": "seuchenampel",
+  "name": "Seuchenampel",
+  "codeowners": ["@Allerweltstyp"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http"],
+  "documentation": "https://github.com/Allerweltstyp/hass-seuchenampel",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/Allerweltstyp/hass-seuchenampel/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

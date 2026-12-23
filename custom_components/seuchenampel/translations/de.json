@@ -1,0 +1,34 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Seuchenampel",
+        "description": "Zeigt, wie stark Corona, Grippe, Norovirus und RSV gerade in Oldenburg und in Deutschland umgehen. Die Daten kommen vom Robert Koch-Institut, eine Anmeldung ist nicht nötig."
+      }
+    },
+    "abort": {
+      "single_instance_allowed": "Die Seuchenampel ist schon eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Schwellen",
+        "description": "Ab wie vielen gemeldeten Fällen je 100.000 Einwohner und Woche wird die Ampel gelb oder rot? Die Werte gelten für Oldenburg und Deutschland.",
+        "data": {
+          "corona_gelb": "Corona: gelb ab",
+          "corona_rot": "Corona: rot ab",
+          "grippe_gelb": "Grippe: gelb ab",
+          "grippe_rot": "Grippe: rot ab",
+          "norovirus_gelb": "Norovirus: gelb ab",
+          "norovirus_rot": "Norovirus: rot ab",
+          "rsv_gelb": "RSV: gelb ab",
+          "rsv_rot": "RSV: rot ab"
+        }
+      }
+    },
+    "error": {
+      "gelb_ueber_rot": "Gelb muss unter Rot liegen."
+    }
+  }
+}

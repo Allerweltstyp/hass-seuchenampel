@@ -5,3 +5,24 @@ import pytest
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations):
     yield
+
+
+@pytest.fixture
+def fetch(monkeypatch):
+    """Ersetzt nur den Netzabruf; Rückgabe oder Fehler ist einstellbar."""
+    from unittest.mock import AsyncMock
+
+    from tests.helpers import example
+
+    mock = AsyncMock(return_value=example())
+    monkeypatch.setattr("custom_components.seuchenampel.survstat.fetch", mock)
+    return mock
+
+
+@pytest.fixture
+def entry(hass):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    entry = MockConfigEntry(domain="seuchenampel", title="Seuchenampel")
+    entry.add_to_hass(hass)
+    return entry
