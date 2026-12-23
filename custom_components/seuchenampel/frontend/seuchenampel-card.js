@@ -19,7 +19,7 @@ function buildCell(krankheit, region, entityId, state) {
     return { entityId, text: "–", level: "grau", trend: null, label: `${place}: keine Daten` };
   }
   const { stufe, trend, fallzahl } = state.attributes;
-  const text = oneDecimal.format(value);
+  const text = fallzahl === 0 ? "0" : oneDecimal.format(value);
   const label = [
     `${place}: ${text} je 100.000`,
     LEVEL_TEXT[stufe],
@@ -175,8 +175,16 @@ class SeuchenampelCard extends (globalThis.HTMLElement ?? class {}) {
   }
 }
 
-if (globalThis.customElements && !customElements.get("seuchenampel-card")) {
+async function register() {
+  // Home Assistant ersetzt beim Laden die Registrierung für eigene Elemente. Wer sich
+  // vorher einträgt, wird danach nicht mehr gefunden, deshalb auf die Oberfläche warten.
+  await customElements.whenDefined("home-assistant");
+  if (customElements.get("seuchenampel-card")) return;
   customElements.define("seuchenampel-card", SeuchenampelCard);
+}
+
+if (globalThis.customElements) {
+  register();
   window.customCards = window.customCards ?? [];
   window.customCards.push({
     type: "seuchenampel-card",

@@ -64,3 +64,31 @@ test("ganz ohne Sensoren", () => {
   assert.equal(view.notice, "Keine Daten");
   assert.equal(view.week, "");
 });
+
+test("keine einzige Meldung wird als 0 gezeigt, gerundete 0,0 bleibt", () => {
+  const h = hass({ fallzahl: 0 });
+  for (const s of Object.values(h.states)) s.state = "0";
+  assert.equal(buildView(h).rows[0].cells[0].text, "0");
+  const few = hass({ fallzahl: 26 });
+  for (const s of Object.values(few.states)) s.state = "0.0";
+  assert.equal(buildView(few).rows[0].cells[0].text, "0,0");
+});
+
+test("trägt sich erst ein, wenn Home Assistant geladen ist, und dann in dessen Registrierung", async () => {
+  const registry = (name) => ({
+    name, defined: [], get: () => undefined, define(tag) { this.defined.push(tag); },
+  });
+  let ready;
+  const early = { ...registry("Browser"), whenDefined: () => new Promise((resolve) => { ready = resolve; }) };
+  const late = registry("Home Assistant");
+  globalThis.window = globalThis;
+  globalThis.customElements = early;
+  await import("../custom_components/seuchenampel/frontend/seuchenampel-card.js?erneut");
+  assert.deepEqual(early.defined, []);
+  globalThis.customElements = late;
+  ready();
+  await new Promise(setImmediate);
+  assert.deepEqual(early.defined, []);
+  assert.deepEqual(late.defined, ["seuchenampel-card"]);
+  delete globalThis.customElements;
+});
