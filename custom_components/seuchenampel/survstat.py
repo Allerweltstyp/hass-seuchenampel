@@ -124,17 +124,17 @@ async def fetch(session: aiohttp.ClientSession, week: Week) -> Data:
         cells: dict[str, dict[str, float]] = {disease: {} for disease in RKI_NAMES}
         for key, measure in _MEASURES.items():
             weeks = await _query(session, region, measure, years)
+            if region == "deutschland":
+                # Über das Jahr wird bundesweit jede Krankheit gemeldet. Fehlt ein Name ganz,
+                # hat ihn das RKI geändert, und eine 0 wäre eine falsche Entwarnung.
+                known = set().union(*weeks.values())
+                if missing := set(RKI_NAMES.values()) - known:
+                    raise SurvStatError(f"SurvStat kennt nicht: {', '.join(sorted(missing))}")
             for suffix, wanted in (("", week), ("_vorwoche", before)):
                 if wanted not in weeks:
                     raise SurvStatError(f"Keine Daten für {week_label(wanted)} ({region})")
                 for disease, name in RKI_NAMES.items():
-                    value = weeks[wanted].get(name)
-                    if value is None:
-                        # Bundesweit gibt es immer Meldungen. Fehlt der Name dort, hat
-                        # ihn das RKI geändert, und eine 0 wäre eine falsche Entwarnung.
-                        if region == "deutschland":
-                            raise SurvStatError(f"„{name}“ fehlt in {week_label(wanted)}")
-                        value = 0
+                    value = weeks[wanted].get(name, 0)
                     cells[disease][key + suffix] = int(value) if key == "fallzahl" else value
         values[region] = cells
     return {"week": list(week), "values": values}

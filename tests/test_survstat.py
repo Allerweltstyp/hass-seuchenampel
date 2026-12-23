@@ -116,3 +116,11 @@ async def test_dienst_nicht_erreichbar(hass, aioclient_mock, failure):
     aioclient_mock.post(survstat.URL, **failure)
     with pytest.raises(SurvStatError):
         await survstat.fetch(async_get_clientsession(hass), (2026, 51))
+
+
+async def test_woche_ganz_ohne_rsv_im_sommer_ist_kein_fehler(hass, rki):
+    # KW 34/2026: bundesweit so gut wie keine RSV-Meldung
+    rki(lambda xml: xml.replace(">0,56<", "><").replace(">471<", "><"))
+    data = await survstat.fetch(async_get_clientsession(hass), (2026, 51))
+    assert data["values"]["deutschland"]["rsv"]["inzidenz"] == 0
+    assert data["values"]["deutschland"]["rsv"]["fallzahl"] == 0
