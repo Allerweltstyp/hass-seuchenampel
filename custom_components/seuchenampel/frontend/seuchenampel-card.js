@@ -56,16 +56,24 @@ export function buildView(hass) {
   return { week: sample?.woche_text ?? "", notice, regions: REGIONS.map((region) => names[region]), rows };
 }
 
+/** Text der Überschrift, leer wenn sie ausgeblendet ist. */
+export function buildHeadline(config) {
+  return config.show_title === false ? "" : config.title || "Seuchenampel";
+}
+
 const STYLE = `
   ha-card { padding: 16px; container-type: inline-size; }
   header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; }
   h2 { margin: 0; font-size: var(--ha-font-size-l, 18px); font-weight: 500; }
   .week, .source, th { color: var(--secondary-text-color); font-size: var(--ha-font-size-s, 12px); }
+  .week span { display: inline-block; white-space: pre; }
   .notice { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: var(--ha-font-size-s, 12px); }
   .notice ha-icon { --mdc-icon-size: 16px; color: var(--warning-color, #ffa600); }
   table { width: 100%; border-collapse: collapse; margin: 12px 0 8px; table-layout: fixed; }
   th { text-align: left; font-weight: 400; padding: 4px 0; overflow-wrap: break-word; hyphens: auto; }
-  thead th { vertical-align: bottom; }
+  thead :is(th, td) { vertical-align: bottom; padding-bottom: 4px; }
+  ha-card > table:first-child { margin-top: 0; }
+  ha-card > .notice:first-child { margin-top: 0; }
   thead th:not(:first-child) { padding-left: 8px; }
   tbody th { color: var(--primary-text-color); font-size: var(--ha-font-size-m, 14px); }
   td { padding: 0; }
@@ -102,11 +110,18 @@ function icon(name) {
 // In Node (Tests) gibt es kein HTMLElement
 class SeuchenampelCard extends (globalThis.HTMLElement ?? class {}) {
   static getStubConfig() {
-    return {};
+    return { show_title: true };
   }
 
   static getConfigForm() {
-    return { schema: [{ name: "title", selector: { text: {} } }] };
+    const labels = { show_title: "Überschrift anzeigen", title: "Eigene Überschrift" };
+    return {
+      schema: [
+        { name: "show_title", default: true, selector: { boolean: {} } },
+        { name: "title", selector: { text: {} } },
+      ],
+      computeLabel: (field) => labels[field.name],
+    };
   }
 
   setConfig(config) {
@@ -135,7 +150,12 @@ class SeuchenampelCard extends (globalThis.HTMLElement ?? class {}) {
 
   _render(view) {
     const root = this.shadowRoot ?? this.attachShadow({ mode: "open" });
-    const head = element("tr", {}, element("th", { scope: "col", ariaLabel: "Krankheit" }));
+    const headline = buildHeadline(this._config);
+    // Schmal nur zwischen Woche und Datum umbrechen, nicht im Datum
+    const week = element("span", { className: "week" }, ...view.week.split(/(?<=· )/).map((part) => element("span", { textContent: part })));
+    // Ohne Überschrift rückt die Woche in die sonst leere Ecke der Tabelle
+    const corner = headline ? element("th", { scope: "col", ariaLabel: "Krankheit" }) : element("td", {}, week);
+    const head = element("tr", {}, corner);
     head.append(...view.regions.map((name) => element("th", { scope: "col", textContent: name })));
     const body = view.rows.map((row) =>
       element(
@@ -144,13 +164,7 @@ class SeuchenampelCard extends (globalThis.HTMLElement ?? class {}) {
         ...row.cells.map((cell) => element("td", {}, this._button(cell))),
       ),
     );
-    const parts = [
-      element(
-        "header", {},
-        element("h2", { textContent: this._config.title || "Seuchenampel" }),
-        element("span", { className: "week", textContent: view.week }),
-      ),
-    ];
+    const parts = headline ? [element("header", {}, element("h2", { textContent: headline }), week)] : [];
     if (view.notice) {
       parts.push(element("div", { className: "notice" }, icon("mdi:alert-circle-outline"), view.notice));
     }

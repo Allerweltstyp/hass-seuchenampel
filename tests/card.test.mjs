@@ -1,7 +1,7 @@
 // Karte: Zuordnung der Sensoren zu Zeilen. Start: node --test tests/card.test.mjs
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { buildView } from "../custom_components/seuchenampel/frontend/seuchenampel-card.js";
+import { buildHeadline, buildView } from "../custom_components/seuchenampel/frontend/seuchenampel-card.js";
 
 const names = ["corona", "grippe", "norovirus", "rsv"];
 
@@ -92,4 +92,11 @@ test("trägt sich erst ein, wenn Home Assistant geladen ist, und dann in dessen 
   assert.deepEqual(early.defined, []);
   assert.deepEqual(late.defined, ["seuchenampel-card"]);
   delete globalThis.customElements;
+});
+
+test("Überschrift: voreingestellt, eigene oder ausgeblendet", () => {
+  assert.equal(buildHeadline({}), "Seuchenampel");
+  assert.equal(buildHeadline({ title: "Viren" }), "Viren");
+  assert.equal(buildHeadline({ title: "Viren", show_title: true }), "Viren");
+  assert.equal(buildHeadline({ title: "Viren", show_title: false }), "");
 });

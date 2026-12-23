@@ -26,6 +26,11 @@ Danach:
    oder deinen Landkreis wählen.
 2. Das Dashboard im Browser neu laden und über *Karte hinzufügen* die Karte „Seuchenampel“ wählen.
 
+## Überschrift ausblenden oder ändern
+
+Auf dem Dashboard die Karte bearbeiten und *Überschrift anzeigen* ausschalten oder eine eigene
+Überschrift eintragen. In YAML: `show_title: false` oder `title: Meine Überschrift`.
+
 ## Ort wechseln
 
 *Einstellungen › Geräte & Dienste › Seuchenampel › Konfigurieren*. Kleinere Städte und Gemeinden
