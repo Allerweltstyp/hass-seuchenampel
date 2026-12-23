@@ -1,0 +1,21 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Home Assistant (Testumgebung) installieren
+        run: |
+          pip install pytest-homeassistant-custom-component==0.13.375
+          pip install -c "$(python -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent / "package_constraints.txt")')" -r tests/requirements.txt
+      - run: pytest -c tests/pytest.ini tests -q -p no:cacheprovider
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node --test tests/card.test.mjs

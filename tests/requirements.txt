@@ -1,0 +1,9 @@
+PyTurboJPEG
+gazetteer-matcher
+ha-ffmpeg
+habluetooth
+hassil
+home-assistant-frontend
+mutagen
+pymicro-vad
+pyspeex-noise

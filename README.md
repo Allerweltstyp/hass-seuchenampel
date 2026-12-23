@@ -1,0 +1,74 @@
+# Seuchenampel für Home Assistant
+
+Eine Dashboard-Karte, die zeigt, wie stark Corona, Grippe, Norovirus und RSV gerade in
+Oldenburg und in Deutschland umgehen. Die Daten kommen vom Robert Koch-Institut
+([SurvStat@RKI](https://survstat.rki.de/)), eine Anmeldung ist nicht nötig.
+
+![Karte in hellem und dunklem Design](docs/bilder/karte.png)
+
+## Installation
+
+**Mit HACS:** HACS › Menü oben rechts › *Benutzerdefinierte Repositories* ›
+`https://github.com/Allerweltstyp/hass-seuchenampel` mit Typ *Integration* hinzufügen,
+„Seuchenampel“ herunterladen und Home Assistant neu starten.
+
+**Von Hand:** Den Ordner `custom_components/seuchenampel` in den Ordner `custom_components`
+neben deiner `configuration.yaml` kopieren und Home Assistant neu starten.
+
+Danach:
+
+1. *Einstellungen › Geräte & Dienste › Integration hinzufügen › Seuchenampel*.
+2. Das Dashboard im Browser neu laden und über *Karte hinzufügen* die Karte „Seuchenampel“ wählen.
+
+## Farben ändern
+
+*Einstellungen › Geräte & Dienste › Seuchenampel › Konfigurieren*. Voreingestellt sind
+gemeldete Fälle je 100.000 Einwohner und Woche:
+
+| Krankheit | Gelb ab | Rot ab |
+| --- | --- | --- |
+| Corona | 5 | 15 |
+| Grippe | 5 | 15 |
+| Norovirus | 3 | 6 |
+| RSV | 1 | 4 |
+
+Die Werte sind an den Wintern 2023/24 bis 2025/26 ausgerichtet. Es sind **keine offiziellen
+Warnstufen**. Grau bedeutet, dass die Daten veraltet sind.
+
+## Nachricht aufs Handy
+
+*Einstellungen › Automationen & Szenen › Blueprints › „Seuchenampel: Nachricht bei Gelb oder
+Rot“ › Automatisierung erstellen*, Handy auswählen, speichern. Auf dem Handy muss die
+Home-Assistant-App eingerichtet sein. Steigen mehrere Farben gleichzeitig, kommt eine
+gemeinsame Nachricht.
+
+Für eigene Automationen gibt es das Ereignis `seuchenampel_farbe_gestiegen` mit `text` und
+`anstiege` sowie an jedem Sensor die Attribute `stufe` (`gruen`, `gelb`, `rot`, `grau`),
+`trend`, `fallzahl` und `woche`.
+
+## Wie die Zahlen zu lesen sind
+
+- Angezeigt wird die letzte abgeschlossene Meldewoche. Eine neue Woche erscheint mittwochs,
+  damit die meisten Nachmeldungen enthalten sind. Abgerufen wird zweimal täglich.
+- Der Pfeil vergleicht mit der Vorwoche (ab 20 % Unterschied). Er fehlt bei weniger als zehn
+  Fällen in beiden Wochen zusammen und rund um die Feiertage.
+- Um Weihnachten und Neujahr wird weniger gemeldet. Die Karte weist darauf hin.
+- Gezählt werden nur gemeldete Fälle, die tatsächlichen Zahlen liegen höher. In Oldenburg
+  stehen oft nur wenige Fälle dahinter, einzelne Wochen können deshalb stark springen.
+- „Oldenburg“ ist die Stadt, nicht der Landkreis.
+- Antwortet das RKI nicht, bleiben die letzten Werte stehen.
+
+## Entwicklung
+
+```bash
+python3.14 -m venv .venv && . .venv/bin/activate
+pip install pytest-homeassistant-custom-component==0.13.375
+pip install -c "$(python -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).parent / "package_constraints.txt")')" -r tests/requirements.txt
+pytest -c tests/pytest.ini tests
+node --test tests/card.test.mjs
+```
+
+[Entwurf](docs/superpowers/specs/2026-12-23-seuchenampel-design.md) ·
+[Umsetzungsplan](docs/superpowers/plans/2026-12-23-seuchenampel.md)
+
+Daten: Robert Koch-Institut, SurvStat@RKI 2.0, https://survstat.rki.de

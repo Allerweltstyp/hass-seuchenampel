@@ -1,0 +1,24 @@
+blueprint:
+  name: "Seuchenampel: Nachricht bei Gelb oder Rot"
+  description: >-
+    Schickt eine Nachricht aufs Handy, wenn bei Corona, Grippe, Norovirus oder RSV
+    in Oldenburg oder Deutschland die Farbe auf Gelb oder Rot steigt.
+  domain: automation
+  input:
+    handy:
+      name: Handy
+      description: Gerät mit der Home-Assistant-App
+      selector:
+        device:
+          filter:
+            - integration: mobile_app
+mode: queued
+triggers:
+  - trigger: event
+    event_type: seuchenampel_farbe_gestiegen
+actions:
+  - domain: mobile_app
+    type: notify
+    device_id: !input handy
+    title: Seuchenampel
+    message: "{{ trigger.event.data.text }}"
