@@ -1,6 +1,8 @@
 """Gemeinsame Vorbereitung der Tests."""
 import pytest
 
+import custom_components.seuchenampel  # noqa: F401  vor dem gleichnamigen Testordner von Home Assistant laden
+
 
 @pytest.fixture(autouse=True)
 def auto_enable_custom_integrations(enable_custom_integrations):
