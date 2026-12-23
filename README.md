@@ -8,9 +8,14 @@ Oldenburg und in Deutschland umgehen. Die Daten kommen vom Robert Koch-Institut
 
 ## Installation
 
-**Mit HACS:** HACS › Menü oben rechts › *Benutzerdefinierte Repositories* ›
-`https://github.com/Allerweltstyp/hass-seuchenampel` mit Typ *Integration* hinzufügen,
-„Seuchenampel“ herunterladen und Home Assistant neu starten.
+**Über den Marketplace (ab Home Assistant 2026.11):** *Einstellungen › Marketplace › Über Link
+hinzufügen*, dort `https://github.com/Allerweltstyp/hass-seuchenampel` eintragen, hinzufügen,
+„Seuchenampel“ in der Liste öffnen, installieren und Home Assistant neu starten. Der
+Marketplace verlangt dafür ein verbundenes GitHub-Konto. Unter *Apps* funktioniert die Adresse
+nicht, denn die Seuchenampel ist eine Integration und keine App.
+
+**Über HACS (bis Home Assistant 2026.10):** HACS › Menü oben rechts › *Benutzerdefinierte
+Repositories*, dieselbe Adresse mit Typ *Integration* hinzufügen, herunterladen, neu starten.
 
 **Von Hand:** Den Ordner `custom_components/seuchenampel` in den Ordner `custom_components`
 neben deiner `configuration.yaml` kopieren und Home Assistant neu starten.
