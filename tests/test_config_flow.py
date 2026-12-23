@@ -7,17 +7,19 @@ from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import async_capture_events
 
 DEFAULTS = {
+    "ort": "03403",
     "corona_gelb": 5, "corona_rot": 15, "grippe_gelb": 5, "grippe_rot": 15,
     "norovirus_gelb": 3, "norovirus_rot": 6, "rsv_gelb": 1, "rsv_rot": 4,
 }
 
 
-async def test_einrichtung_ohne_eingaben(hass, fetch):
+async def test_ort_bei_der_einrichtung_waehlen(hass, fetch):
     result = await hass.config_entries.flow.async_init("seuchenampel", context={"source": SOURCE_USER})
     assert result["type"] is FlowResultType.FORM
-    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"ort": "03451"})
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "Seuchenampel"
+    assert result["options"] == {"ort": "03451"}
 
 
 async def test_nur_einmal_einrichten(hass, entry, fetch):
@@ -64,3 +66,23 @@ def test_uebersetzungen_vollstaendig():
     de, en = (json.loads((folder / f"{lang}.json").read_text()) for lang in ("de", "en"))
     assert keys(de) == keys(en)
     assert set(de["options"]["step"]["init"]["data"]) == set(DEFAULTS)
+
+
+async def test_auswahl_ist_nach_namen_sortiert_und_vollstaendig(hass, fetch):
+    result = await hass.config_entries.flow.async_init("seuchenampel", context={"source": SOURCE_USER})
+    choices = result["data_schema"].schema["ort"].config["options"]
+    labels = [c["label"] for c in choices]
+    assert "Paderborn (Kreis)" in labels
+    assert len(choices) == 412
+    assert {"value": "03403", "label": "Oldenburg"} in choices
+    assert {"value": "03458", "label": "Oldenburg (Landkreis)"} in choices
+    assert labels.index("Ahrweiler (Landkreis)") < labels.index("Zwickau (Landkreis)")
+    assert labels.index("Oldenburg (Landkreis)") - labels.index("Oldenburg") == 1
+
+
+async def test_ort_in_den_einstellungen_wechseln(hass, entry, fetch):
+    await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await options(hass, entry, ort="11")
+    assert fetch.await_args.args[1] == "11"
+    assert hass.states.get("sensor.seuchenampel_corona_berlin")

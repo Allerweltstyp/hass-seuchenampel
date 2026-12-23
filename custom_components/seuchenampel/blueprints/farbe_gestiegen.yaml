@@ -2,7 +2,7 @@ blueprint:
   name: "Seuchenampel: Nachricht bei Gelb oder Rot"
   description: >-
     Schickt eine Nachricht aufs Handy, wenn bei Corona, Grippe, Norovirus oder RSV
-    in Oldenburg oder Deutschland die Farbe auf Gelb oder Rot steigt.
+    an deinem Ort oder in Deutschland die Farbe auf Gelb oder Rot steigt.
   domain: automation
   input:
     handy:

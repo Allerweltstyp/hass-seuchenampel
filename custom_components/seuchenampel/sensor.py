@@ -5,13 +5,14 @@ from typing import Any
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from . import logic
-from .const import DISEASES, DOMAIN, REGIONS
+from .const import DISEASES, DOMAIN, PLACE, REGIONS
 from .coordinator import SeuchenampelConfigEntry, SeuchenampelCoordinator
 
 
@@ -20,9 +21,15 @@ async def async_setup_entry(
     entry: SeuchenampelConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    async_add_entities(
-        IncidenceSensor(entry.runtime_data, region, disease) for region in REGIONS for disease in DISEASES
-    )
+    sensors = [IncidenceSensor(entry.runtime_data, region, disease) for region in REGIONS for disease in DISEASES]
+    # Nach einem Ortswechsel die Sensoren des alten Orts entfernen. Neue Sensoren statt
+    # umbenannter verhindern, dass sich im Verlauf die Zahlen zweier Orte mischen.
+    current = {sensor.unique_id for sensor in sensors}
+    registry = er.async_get(hass)
+    for known in er.async_entries_for_config_entry(registry, entry.entry_id):
+        if known.unique_id not in current:
+            registry.async_remove(known.entity_id)
+    async_add_entities(sensors)
 
 
 class IncidenceSensor(CoordinatorEntity[SeuchenampelCoordinator], SensorEntity):
@@ -37,8 +44,8 @@ class IncidenceSensor(CoordinatorEntity[SeuchenampelCoordinator], SensorEntity):
         super().__init__(coordinator)
         self._region = region
         self._disease = disease
-        self._attr_name = f"{DISEASES[disease]} {REGIONS[region]}"
-        self._attr_unique_id = f"{DOMAIN}_{disease}_{region}"
+        self._attr_name = f"{DISEASES[disease]} {coordinator.region_name(region)}"
+        self._attr_unique_id = f"{DOMAIN}_{disease}_{coordinator.place if region == PLACE else region}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, DOMAIN)},
             name="Seuchenampel",
@@ -64,6 +71,7 @@ class IncidenceSensor(CoordinatorEntity[SeuchenampelCoordinator], SensorEntity):
         limits = self.coordinator.thresholds[self._disease]
         return {
             "region": self._region,
+            "ort": self.coordinator.region_name(self._region),
             "krankheit": self._disease,
             "stufe": logic.GREY if stale else logic.level(cell["inzidenz"], *limits),
             "trend": None if stale else logic.trend(

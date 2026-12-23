@@ -1,7 +1,7 @@
 # Seuchenampel für Home Assistant
 
-Eine Dashboard-Karte, die zeigt, wie stark Corona, Grippe, Norovirus und RSV gerade in
-Oldenburg und in Deutschland umgehen. Die Daten kommen vom Robert Koch-Institut
+Eine Dashboard-Karte, die zeigt, wie stark Corona, Grippe, Norovirus und RSV gerade an deinem
+Ort und in Deutschland umgehen. Auswählbar sind alle Städte und Landkreise in Deutschland. Die Daten kommen vom Robert Koch-Institut
 ([SurvStat@RKI](https://survstat.rki.de/)), eine Anmeldung ist nicht nötig.
 
 ![Karte in hellem und dunklem Design](docs/bilder/karte.png)
@@ -22,12 +22,19 @@ neben deiner `configuration.yaml` kopieren und Home Assistant neu starten.
 
 Danach:
 
-1. *Einstellungen › Geräte & Dienste › Integration hinzufügen › Seuchenampel*.
+1. *Einstellungen › Geräte & Dienste › Integration hinzufügen › Seuchenampel* und deine Stadt
+   oder deinen Landkreis wählen.
 2. Das Dashboard im Browser neu laden und über *Karte hinzufügen* die Karte „Seuchenampel“ wählen.
+
+## Ort wechseln
+
+*Einstellungen › Geräte & Dienste › Seuchenampel › Konfigurieren*. Kleinere Städte und Gemeinden
+sind in ihrem Landkreis enthalten. Für Berlin gibt es die ganze Stadt und die einzelnen Bezirke.
+Beim Wechsel entstehen neue Sensoren für den neuen Ort, die des alten Orts werden entfernt.
 
 ## Farben ändern
 
-*Einstellungen › Geräte & Dienste › Seuchenampel › Konfigurieren*. Voreingestellt sind
+Ebenfalls unter *Konfigurieren*. Voreingestellt sind
 gemeldete Fälle je 100.000 Einwohner und Woche:
 
 | Krankheit | Gelb ab | Rot ab |
@@ -49,7 +56,7 @@ gemeinsame Nachricht.
 
 Für eigene Automationen gibt es das Ereignis `seuchenampel_farbe_gestiegen` mit `text` und
 `anstiege` sowie an jedem Sensor die Attribute `stufe` (`gruen`, `gelb`, `rot`, `grau`),
-`trend`, `fallzahl` und `woche`.
+`trend`, `fallzahl`, `woche`, `region` (`ort` oder `deutschland`) und `ort` (Name).
 
 ## Wie die Zahlen zu lesen sind
 
@@ -58,9 +65,11 @@ Für eigene Automationen gibt es das Ereignis `seuchenampel_farbe_gestiegen` mit
 - Der Pfeil vergleicht mit der Vorwoche (ab 20 % Unterschied). Er fehlt bei weniger als zehn
   Fällen in beiden Wochen zusammen und rund um die Feiertage.
 - Um Weihnachten und Neujahr wird weniger gemeldet. Die Karte weist darauf hin.
-- Gezählt werden nur gemeldete Fälle, die tatsächlichen Zahlen liegen höher. In Oldenburg
-  stehen oft nur wenige Fälle dahinter, einzelne Wochen können deshalb stark springen.
-- „Oldenburg“ ist die Stadt, nicht der Landkreis.
+- Gezählt werden nur gemeldete Fälle, die tatsächlichen Zahlen liegen höher. In
+  einzelnen Orten stehen oft nur wenige Fälle dahinter, die Werte können deshalb von Woche zu
+  Woche stark springen.
+- „Oldenburg“ ist die Stadt, „Landkreis Oldenburg“ der Landkreis. Das gilt für alle Orte mit
+  gleichem Namen.
 - Antwortet das RKI nicht, bleiben die letzten Werte stehen.
 
 ## Entwicklung

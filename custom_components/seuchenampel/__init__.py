@@ -1,4 +1,4 @@
-"""Seuchenampel: RKI-Inzidenzen für Oldenburg und Deutschland."""
+"""Seuchenampel: RKI-Inzidenzen für einen Ort und Deutschland."""
 from __future__ import annotations
 
 import logging
@@ -8,13 +8,13 @@ from pathlib import Path
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.const import Platform
-from homeassistant.core import HomeAssistant
-from homeassistant.helpers import config_validation as cv
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from .const import DOMAIN
-from .coordinator import SeuchenampelConfigEntry, SeuchenampelCoordinator
+from .const import CONF_PLACE, DOMAIN
+from .coordinator import OLDENBURG, SeuchenampelConfigEntry, SeuchenampelCoordinator
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.SENSOR]
@@ -43,6 +43,22 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     add_extra_js_url(hass, f"/{DOMAIN}/{CARD}?v={integration.version}")
     target = Path(hass.config.path("blueprints", "automation", DOMAIN, BLUEPRINT))
     await hass.async_add_executor_job(_install_blueprint, target)
+    return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: SeuchenampelConfigEntry) -> bool:
+    """Version 1.0 kannte nur Oldenburg; Sensoren und Verlauf bleiben erhalten."""
+    if entry.version == 1 and entry.minor_version < 2:
+
+        @callback
+        def new_unique_id(sensor: er.RegistryEntry) -> dict[str, str] | None:
+            base, _, place = sensor.unique_id.rpartition("_")
+            return {"new_unique_id": f"{base}_{OLDENBURG}"} if place == "oldenburg" else None
+
+        await er.async_migrate_entries(hass, entry.entry_id, new_unique_id)
+        hass.config_entries.async_update_entry(
+            entry, options={CONF_PLACE: OLDENBURG, **entry.options}, minor_version=2
+        )
     return True
 
 

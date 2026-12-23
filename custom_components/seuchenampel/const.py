@@ -7,7 +7,9 @@ DOMAIN = "seuchenampel"
 UPDATE_INTERVAL = timedelta(hours=12)
 EVENT_LEVEL_RAISED = "seuchenampel_farbe_gestiegen"
 
-REGIONS = {"oldenburg": "Oldenburg", "deutschland": "Deutschland"}
+CONF_PLACE = "ort"
+PLACE, GERMANY = "ort", "deutschland"
+REGIONS = (PLACE, GERMANY)
 DISEASES = {"corona": "Corona", "grippe": "Grippe", "norovirus": "Norovirus", "rsv": "RSV"}
 
 # Gelb ab / Rot ab, gemeldete Fälle je 100.000 Einwohner und Woche

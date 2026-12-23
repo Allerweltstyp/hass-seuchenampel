@@ -38,3 +38,9 @@ Mitgelieferte Automationsvorlage: Nachricht, wenn eine Farbe auf Gelb oder Rot s
 
 ## Nicht enthalten
 Andere Orte, weitere Krankheiten, Prognosen, medizinische Empfehlungen. Abwasserdaten aus Oldenburg sind eine spätere Ergänzung.
+
+## Ergänzung 1.1: Ort auswählbar
+- Ein Ort je Installation, wählbar bei der Einrichtung und später in den Einstellungen: alle 411 Städte und Landkreise aus SurvStat, dazu Berlin gesamt. Die Spalte trägt den Namen des Orts.
+- Ortswechsel: neue Sensoren, die alten werden entfernt, keine Nachricht durch den Wechsel.
+- Fehlt für einen kleinen Ort eine Woche ganz, gab es keine Meldung (0). Hat er gar keine Zeile, ist das ein Fehler.
+- Bestehende Einrichtungen aus 1.0 bleiben bei Oldenburg, mit Sensoren, Schwellen und Verlauf.

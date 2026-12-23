@@ -13,20 +13,29 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from . import logic, survstat
-from .const import DEFAULT_THRESHOLDS, DISEASES, DOMAIN, EVENT_LEVEL_RAISED, REGIONS, UPDATE_INTERVAL
+from .const import CONF_PLACE, DEFAULT_THRESHOLDS, DISEASES, DOMAIN, EVENT_LEVEL_RAISED, PLACE, UPDATE_INTERVAL
+from .places import PLACES
 
 _LOGGER = logging.getLogger(__name__)
-_STORE_VERSION = 1
+_STORE_VERSION = 2
+OLDENBURG = "03403"  # in Version 1.0 der einzige Ort
 
 type SeuchenampelConfigEntry = ConfigEntry[SeuchenampelCoordinator]
 
 
 def _sentence(rise: dict[str, Any]) -> str:
     number = f"{rise['inzidenz']:.1f}".replace(".", ",")
-    return (
-        f"{DISEASES[rise['krankheit']]} in {REGIONS[rise['region']]} "
-        f"ist jetzt {rise['stufe']} ({number} je 100.000)."
-    )
+    return f"{rise['ort']}: {DISEASES[rise['krankheit']]} ist jetzt {rise['stufe']} ({number} je 100.000)."
+
+
+class _DataStore(Store[logic.Data]):
+    async def _async_migrate_func(
+        self, old_major_version: int, old_minor_version: int, old_data: dict[str, Any]
+    ) -> logic.Data:
+        """Version 1 kannte nur Oldenburg."""
+        values = dict(old_data["values"])
+        values[PLACE] = values.pop("oldenburg")
+        return {**old_data, "ort": OLDENBURG, "values": values}
 
 
 class SeuchenampelCoordinator(DataUpdateCoordinator[logic.Data]):
@@ -34,9 +43,17 @@ class SeuchenampelCoordinator(DataUpdateCoordinator[logic.Data]):
 
     def __init__(self, hass: HomeAssistant, entry: SeuchenampelConfigEntry) -> None:
         super().__init__(hass, _LOGGER, config_entry=entry, name=DOMAIN, update_interval=UPDATE_INTERVAL)
-        self._store: Store[logic.Data] = Store(hass, _STORE_VERSION, DOMAIN)
+        self._store = _DataStore(hass, _STORE_VERSION, DOMAIN)
         self._last: logic.Data | None = None
         self._offline = False
+
+    @property
+    def place(self) -> str:
+        """Schlüssel des gewählten Orts."""
+        return self.config_entry.options[CONF_PLACE]
+
+    def region_name(self, region: str) -> str:
+        return PLACES[self.place][0] if region == PLACE else "Deutschland"
 
     @property
     def thresholds(self) -> dict[str, tuple[float, float]]:
@@ -47,7 +64,9 @@ class SeuchenampelCoordinator(DataUpdateCoordinator[logic.Data]):
         }
 
     async def async_load(self) -> None:
-        self._last = await self._store.async_load()
+        stored = await self._store.async_load()
+        # Zahlen eines früher gewählten Orts nicht weiterverwenden
+        self._last = stored if stored and stored["ort"] == self.place else None
 
     async def async_forget(self) -> None:
         await self._store.async_remove()
@@ -55,7 +74,7 @@ class SeuchenampelCoordinator(DataUpdateCoordinator[logic.Data]):
     async def _async_update_data(self) -> logic.Data:
         today = dt_util.now().date()
         try:
-            new = await survstat.fetch(async_get_clientsession(self.hass), logic.shown_week(today))
+            new = await survstat.fetch(async_get_clientsession(self.hass), self.place, logic.shown_week(today))
         except survstat.SurvStatError as exc:
             if self._last is None:
                 raise UpdateFailed(str(exc)) from exc
@@ -65,7 +84,7 @@ class SeuchenampelCoordinator(DataUpdateCoordinator[logic.Data]):
             return self._last
         self._offline = False
         if rises := logic.rises(self._last, new, self.thresholds, today):
-            self._announce(rises)
+            self._announce([{**rise, "ort": self.region_name(rise["region"])} for rise in rises])
         self._last = new
         await self._store.async_save(new)
         return new

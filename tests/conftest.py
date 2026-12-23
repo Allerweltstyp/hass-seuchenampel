@@ -25,6 +25,7 @@ def fetch(monkeypatch):
 def entry(hass):
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-    entry = MockConfigEntry(domain="seuchenampel", title="Seuchenampel")
+    entry = MockConfigEntry(
+        domain="seuchenampel", title="Seuchenampel", options={"ort": "03403"}, version=1, minor_version=2)
     entry.add_to_hass(hass)
     return entry

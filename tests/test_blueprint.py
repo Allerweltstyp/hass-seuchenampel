@@ -51,7 +51,7 @@ async def test_nachricht_aufs_handy(hass, entry, fetch, config_dir):
         assert await async_setup_component(hass, "automation", {"automation": {
             "use_blueprint": {"path": "seuchenampel/farbe_gestiegen.yaml", "input": {"handy": device.id}}}})
         await hass.async_block_till_done()
-        text = "Grippe in Oldenburg ist jetzt gelb (6,2 je 100.000)."
+        text = "Oldenburg: Grippe ist jetzt gelb (6,2 je 100.000)."
         hass.bus.async_fire("seuchenampel_farbe_gestiegen", {"text": text, "anstiege": []})
         await hass.async_block_till_done()
     assert len(calls) == 1

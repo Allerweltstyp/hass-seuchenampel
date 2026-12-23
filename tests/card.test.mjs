@@ -7,15 +7,15 @@ const names = ["corona", "grippe", "norovirus", "rsv"];
 
 function hass(change = {}) {
   const entities = { "sensor.fremd": { platform: "anderes" } };
-  const states = { "sensor.fremd": { state: "99", attributes: { region: "oldenburg", krankheit: "corona" } } };
-  for (const region of ["deutschland", "oldenburg"]) {
+  const states = { "sensor.fremd": { state: "99", attributes: { region: "ort", krankheit: "corona" } } };
+  for (const region of ["deutschland", "ort"]) {
     for (const krankheit of names) {
       const id = `sensor.umbenannt_${region}_${krankheit}`;
       entities[id] = { platform: "seuchenampel" };
       states[id] = {
         state: "6.2",
         attributes: {
-          region, krankheit, stufe: "gelb", trend: "steigend", fallzahl: 1234,
+          region, ort: region === "ort" ? "Landkreis Ammerland" : "Deutschland", krankheit, stufe: "gelb", trend: "steigend", fallzahl: 1234,
           woche_text: "KW 51 · 14.–20.12.", feiertage: false, veraltet: false, ...change,
         },
       };
@@ -24,12 +24,13 @@ function hass(change = {}) {
   return { entities, states };
 }
 
-test("vier Zeilen, Oldenburg vor Deutschland, auch bei umbenannten Sensoren", () => {
+test("vier Zeilen, Ort vor Deutschland, auch bei umbenannten Sensoren", () => {
   const view = buildView(hass());
   assert.deepEqual(view.rows.map((r) => r.name), ["Corona", "Grippe", "Norovirus", "RSV"]);
   assert.deepEqual(view.rows[1].cells.map((c) => c.entityId), [
-    "sensor.umbenannt_oldenburg_grippe", "sensor.umbenannt_deutschland_grippe",
+    "sensor.umbenannt_ort_grippe", "sensor.umbenannt_deutschland_grippe",
   ]);
+  assert.deepEqual(view.regions, ["Landkreis Ammerland", "Deutschland"]);
   assert.equal(view.week, "KW 51 · 14.–20.12.");
   assert.equal(view.notice, "");
 });
@@ -39,7 +40,7 @@ test("Zahl mit Komma, Farbe und Trend auch als Text", () => {
   assert.equal(cell.text, "6,2");
   assert.equal(cell.level, "gelb");
   assert.equal(cell.trend, "steigend");
-  assert.equal(cell.label, "Grippe in Oldenburg: 6,2 je 100.000, gelb, steigend, 1.234 Fälle");
+  assert.equal(cell.label, "Grippe, Landkreis Ammerland: 6,2 je 100.000, gelb, steigend, 1.234 Fälle");
 });
 
 test("Hinweise für Feiertage und veraltete Daten", () => {
@@ -49,8 +50,8 @@ test("Hinweise für Feiertage und veraltete Daten", () => {
 
 test("nicht verfügbare und fehlende Sensoren", () => {
   const h = hass();
-  h.states["sensor.umbenannt_oldenburg_corona"] = { state: "unavailable", attributes: {} };
-  h.entities["sensor.umbenannt_oldenburg_corona"] = { platform: "seuchenampel" };
+  h.states["sensor.umbenannt_ort_corona"] = { state: "unavailable", attributes: {} };
+  h.entities["sensor.umbenannt_ort_corona"] = { platform: "seuchenampel" };
   delete h.states["sensor.umbenannt_deutschland_rsv"];
   const view = buildView(h);
   assert.equal(view.rows[0].cells[0].text, "–");

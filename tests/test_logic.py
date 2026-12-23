@@ -15,8 +15,8 @@ def data(week, grippe=0.0):
     return {
         "week": list(week),
         "values": {
-            region: {k: cell(grippe if k == "grippe" and region == "oldenburg" else 0.0) for k in THRESHOLDS}
-            for region in ("oldenburg", "deutschland")
+            region: {k: cell(grippe if k == "grippe" and region == "ort" else 0.0) for k in THRESHOLDS}
+            for region in ("ort", "deutschland")
         },
     }
 
@@ -93,7 +93,7 @@ def test_trend_nach_den_feiertagen_wieder_da():
 
 def test_anstieg_wird_gemeldet():
     found = logic.rises(data((2026, 50), 3.0), data((2026, 51), 6.2), THRESHOLDS, date(2026, 12, 23))
-    assert found == [{"region": "oldenburg", "krankheit": "grippe", "stufe": "gelb", "inzidenz": 6.2}]
+    assert found == [{"region": "ort", "krankheit": "grippe", "stufe": "gelb", "inzidenz": 6.2}]
 
 
 @pytest.mark.parametrize(("old", "today"), [

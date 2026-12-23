@@ -3,7 +3,13 @@
     "step": {
       "user": {
         "title": "Seuchenampel",
-        "description": "Shows how much COVID-19, influenza, norovirus and RSV are circulating in Oldenburg and in Germany. Data comes from the Robert Koch Institute, no account needed."
+        "description": "Shows how much COVID-19, influenza, norovirus and RSV are circulating where you live and in Germany. Data comes from the Robert Koch Institute, no account needed.",
+        "data": {
+          "ort": "City or district"
+        },
+        "data_description": {
+          "ort": "Smaller towns are included in their district."
+        }
       }
     },
     "abort": {
@@ -13,9 +19,10 @@
   "options": {
     "step": {
       "init": {
-        "title": "Thresholds",
-        "description": "At how many reported cases per 100,000 people and week does the light turn yellow or red? The values apply to both Oldenburg and Germany.",
+        "title": "Settings",
+        "description": "Choose your place and set at how many reported cases per 100,000 people and week the light turns yellow or red. The thresholds apply to both your place and Germany. Changing the place starts a new history.",
         "data": {
+          "ort": "City or district",
           "corona_gelb": "COVID-19: yellow from",
           "corona_rot": "COVID-19: red from",
           "grippe_gelb": "Influenza: yellow from",
@@ -24,6 +31,9 @@
           "norovirus_rot": "Norovirus: red from",
           "rsv_gelb": "RSV: yellow from",
           "rsv_rot": "RSV: red from"
+        },
+        "data_description": {
+          "ort": "Smaller towns are included in their district."
         }
       }
     },

@@ -1,6 +1,6 @@
 // Dashboard-Karte der Seuchenampel. Liest nur die Sensoren der Integration.
 
-const REGIONS = { oldenburg: "Oldenburg", deutschland: "Deutschland" };
+const REGIONS = ["ort", "deutschland"];
 const DISEASES = { corona: "Corona", grippe: "Grippe", norovirus: "Norovirus", rsv: "RSV" };
 const LEVEL_TEXT = { gruen: "grün", gelb: "gelb", rot: "rot", grau: "keine aktuellen Daten" };
 const TREND_ICON = {
@@ -12,8 +12,8 @@ const TREND_ICON = {
 const oneDecimal = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat("de-DE", { useGrouping: "always" });
 
-function buildCell(krankheit, region, entityId, state) {
-  const place = `${DISEASES[krankheit]} in ${REGIONS[region]}`;
+function buildCell(krankheit, regionName, entityId, state) {
+  const place = `${DISEASES[krankheit]}, ${regionName}`;
   const value = Number.parseFloat(state?.state);
   if (Number.isNaN(value)) {
     return { entityId, text: "–", level: "grau", trend: null, label: `${place}: keine Daten` };
@@ -32,6 +32,7 @@ function buildCell(krankheit, region, entityId, state) {
 /** Alles, was die Karte zeigt, als einfache Daten. */
 export function buildView(hass) {
   const found = {};
+  const names = { ort: "Ort", deutschland: "Deutschland" };
   let sample = null;
   for (const [entityId, entry] of Object.entries(hass.entities)) {
     if (entry.platform !== "seuchenampel") continue;
@@ -39,19 +40,20 @@ export function buildView(hass) {
     const { region, krankheit, woche_text: week } = state?.attributes ?? {};
     if (!region || !krankheit) continue;
     found[`${region}.${krankheit}`] = [entityId, state];
+    names[region] = state.attributes.ort ?? names[region];
     if (week) sample = state.attributes;
   }
   const rows = Object.keys(DISEASES).map((krankheit) => ({
     name: DISEASES[krankheit],
-    cells: Object.keys(REGIONS).map((region) =>
-      buildCell(krankheit, region, ...(found[`${region}.${krankheit}`] ?? [])),
+    cells: REGIONS.map((region) =>
+      buildCell(krankheit, names[region], ...(found[`${region}.${krankheit}`] ?? [])),
     ),
   }));
   let notice = "";
   if (!sample) notice = "Keine Daten";
   else if (sample.veraltet) notice = "Daten veraltet";
   else if (sample.feiertage) notice = "Feiertage, Werte vermutlich zu niedrig";
-  return { week: sample?.woche_text ?? "", notice, rows };
+  return { week: sample?.woche_text ?? "", notice, regions: REGIONS.map((region) => names[region]), rows };
 }
 
 const STYLE = `
@@ -62,7 +64,8 @@ const STYLE = `
   .notice { display: flex; align-items: center; gap: 6px; margin-top: 8px; font-size: var(--ha-font-size-s, 12px); }
   .notice ha-icon { --mdc-icon-size: 16px; color: var(--warning-color, #ffa600); }
   table { width: 100%; border-collapse: collapse; margin: 12px 0 8px; table-layout: fixed; }
-  th { text-align: left; font-weight: 400; padding: 4px 0; }
+  th { text-align: left; font-weight: 400; padding: 4px 0; overflow-wrap: break-word; hyphens: auto; }
+  thead th { vertical-align: bottom; }
   thead th:not(:first-child) { padding-left: 8px; }
   tbody th { color: var(--primary-text-color); font-size: var(--ha-font-size-m, 14px); }
   td { padding: 0; }
@@ -133,7 +136,7 @@ class SeuchenampelCard extends (globalThis.HTMLElement ?? class {}) {
   _render(view) {
     const root = this.shadowRoot ?? this.attachShadow({ mode: "open" });
     const head = element("tr", {}, element("th", { scope: "col", ariaLabel: "Krankheit" }));
-    head.append(...Object.values(REGIONS).map((name) => element("th", { scope: "col", textContent: name })));
+    head.append(...view.regions.map((name) => element("th", { scope: "col", textContent: name })));
     const body = view.rows.map((row) =>
       element(
         "tr", {},
@@ -189,7 +192,7 @@ if (globalThis.customElements) {
   window.customCards.push({
     type: "seuchenampel-card",
     name: "Seuchenampel",
-    description: "Corona, Grippe, Norovirus und RSV in Oldenburg und Deutschland",
+    description: "Corona, Grippe, Norovirus und RSV an deinem Ort und in Deutschland",
     preview: true,
   });
 }
