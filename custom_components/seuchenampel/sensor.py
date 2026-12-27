@@ -114,6 +114,8 @@ class IncidenceSensor(CoordinatorEntity[SeuchenampelCoordinator], SensorEntity):
             "trend": None if stale else logic.trend(
                 week, cell["inzidenz"], cell["inzidenz_vorwoche"], cell["fallzahl"], cell["fallzahl_vorwoche"]
             ),
+            "gelb_ab": limits[0],
+            "rot_ab": limits[1],
             "fallzahl": cell["fallzahl"],
             "woche": f"{week[0]}-W{week[1]:02}",
             "woche_text": logic.week_label(week),
@@ -152,13 +154,16 @@ class WastewaterSensor(CoordinatorEntity[WastewaterCoordinator], SensorEntity):
         cell = self._cell
         stale = ww.is_stale(cell, dt_util.now().date())
         until = date.fromisoformat(cell["bis"])
+        limits = self.coordinator.thresholds[self._disease]
         return {
             "quelle": WASTEWATER,
             "region": self._region,
             "ort": self.coordinator.region_name(self._region),
             "krankheit": self._disease,
-            "stufe": logic.GREY if stale else ww.level(cell, self.coordinator.thresholds[self._disease]),
+            "stufe": logic.GREY if stale else ww.level(cell, limits),
             "trend": None if stale else ww.trend(cell),
+            "gelb_ab": limits[0],
+            "rot_ab": limits[1],
             "unter_bestimmungsgrenze": cell["unter_grenze"],
             "bis": cell["bis"],
             "woche_text": f"Woche bis {until.day}.{until.month}.",

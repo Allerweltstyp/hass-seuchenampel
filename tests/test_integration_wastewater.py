@@ -38,7 +38,7 @@ async def test_sechs_weitere_sensoren_ohne_norovirus(hass, entry, fetch_wastewat
     assert state.state == "13.4"
     expected = {"quelle": "abwasser", "region": "ort", "ort": "Oldenburg", "krankheit": "grippe", "stufe": "gelb",
                 "trend": "fallend", "bis": "2026-12-16", "woche_text": "Woche bis 16.12.", "veraltet": False,
-                "unter_bestimmungsgrenze": False}
+                "unter_bestimmungsgrenze": False, "gelb_ab": 6, "rot_ab": 15}
     assert expected.items() <= state.attributes.items()
     assert hass.states.get("sensor.seuchenampel_abwasser_grippe_deutschland").attributes["stufe"] == "rot"
 

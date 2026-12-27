@@ -47,6 +47,11 @@ Gemessen wird an rund 75 Kläranlagen. Gibt es in deiner Stadt eine, wird sie au
 bei mehreren die mit den meisten angeschlossenen Einwohnern. In allen anderen Orten steht in der
 Ortsspalte „keine Messstelle“. Unter *Konfigurieren › Abwasser* kannst du dann eine in der Nähe wählen.
 
+## Werte erklärt
+
+Das Info-Symbol unter jeder Tabelle klappt eine Erklärung auf, mit den Schwellen, die gerade
+eingestellt sind.
+
 ## Farben ändern
 
 Ebenfalls unter *Konfigurieren*. Voreingestellt sind
@@ -78,9 +83,12 @@ Rot“ › Automatisierung erstellen*, Handy auswählen, speichern. Auf dem Hand
 Home-Assistant-App eingerichtet sein. Steigen mehrere Farben gleichzeitig, kommt eine
 gemeinsame Nachricht.
 
+Ohne diese Automatisierung kommen keine Nachrichten. Zum Abschalten die Automatisierung in der
+Liste deaktivieren oder löschen.
+
 Für eigene Automationen gibt es das Ereignis `seuchenampel_farbe_gestiegen` mit `text` und
 `anstiege` sowie an jedem Sensor die Attribute `stufe` (`gruen`, `gelb`, `rot`, `grau`),
-`trend`, `fallzahl`, `woche`, `region` (`ort` oder `deutschland`) und `ort` (Name). Die
+`trend`, `gelb_ab`, `rot_ab`, `fallzahl`, `woche`, `region` (`ort` oder `deutschland`) und `ort` (Name). Die
 Abwassersensoren tragen das Attribut `quelle: abwasser` und statt der Woche `bis` (Datum).
 
 ## Wie die Zahlen zu lesen sind

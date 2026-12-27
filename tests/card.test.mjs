@@ -141,3 +141,14 @@ test("Abwasser: Messstelle nur nennen, wenn sie anders heißt als der Ort", () =
   assert.equal(none.rows[0].cells[0].text, "–");
   assert.equal(buildView(hass()).wastewater, null);
 });
+
+test("Erklärung nennt die eingestellten Schwellen", () => {
+  const limits = { gelb_ab: 5, rot_ab: 12.5 };
+  const h = withWastewater("Oldenburg");
+  for (const state of Object.values(h.states)) Object.assign(state.attributes, limits);
+  const view = buildView(h);
+  assert.deepEqual(view.limits[0], { name: "Corona", yellow: "5", red: "12,5" });
+  assert.equal(view.limits.length, 4);
+  assert.deepEqual(view.wastewater.limits.map((l) => l.name), ["Corona", "Grippe", "RSV"]);
+  assert.deepEqual(buildView({ entities: {}, states: {} }).limits, []);
+});

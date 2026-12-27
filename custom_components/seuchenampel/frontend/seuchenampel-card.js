@@ -12,7 +12,34 @@ const TREND_ICON = {
 };
 
 const oneDecimal = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const limit = new Intl.NumberFormat("de-DE", { maximumFractionDigits: 1 });
 const whole = new Intl.NumberFormat("de-DE", { useGrouping: "always" });
+
+// Erklärungen hinter den Info-Symbolen
+const HELP = {
+  cases: [
+    "So viele Menschen von 100.000 wurden in dieser Woche mit der Krankheit beim Gesundheitsamt gemeldet. " +
+      "Viele lassen sich nicht testen, tatsächlich sind es also mehr.",
+    "Der Pfeil zeigt die Veränderung zur Vorwoche ab 20 %. Er fehlt bei sehr wenigen Fällen und rund um die Feiertage.",
+  ],
+  wastewater: [
+    "So viel Erbgut des Virus wurde im Zulauf der Kläranlage gemessen, in Tausend Kopien je Liter. " +
+      "Der Wert hängt nicht von Tests ab und kann eine Welle früher zeigen. " +
+      "Wie viele Menschen krank sind, sagt er nicht.",
+    "Der Pfeil zeigt die Veränderung zur Vorwoche ab etwa 30 %. Einzelne Ausschläge können Zufall sein.",
+  ],
+};
+const HELP_COLOURS = "Die Schwellen sind keine offiziellen Warnstufen. Grau bedeutet: keine aktuellen Daten.";
+
+/** Eingestellte Schwellen je Krankheit; sie gelten für den Ort und Deutschland. */
+function buildLimits(diseases, found) {
+  return diseases.flatMap((krankheit) => {
+    const state = (found[`deutschland.${krankheit}`] ?? found[`ort.${krankheit}`])?.[1];
+    const { gelb_ab: yellow, rot_ab: red } = state?.attributes ?? {};
+    if (yellow === undefined || red === undefined) return [];
+    return [{ name: DISEASES[krankheit], yellow: limit.format(yellow), red: limit.format(red) }];
+  });
+}
 
 function buildCell(krankheit, regionName, entityId, state) {
   const place = `${DISEASES[krankheit]}, ${regionName}`;
@@ -59,6 +86,7 @@ function buildWastewater(found, placeName) {
     week: newest.woche_text ?? "",
     // Die Messstelle nur nennen, wenn sie anders heißt als der Ort in der Spalte
     site: site === placeName ? "" : (site ?? "keine Messstelle"),
+    limits: buildLimits(WASTEWATER, found),
     rows: WASTEWATER.map((krankheit) => ({
       name: DISEASES[krankheit],
       cells: REGIONS.map((region) =>
@@ -105,6 +133,7 @@ export function buildView(hass) {
     notice,
     regions: REGIONS.map((region) => names[region]),
     rows,
+    limits: buildLimits(Object.keys(DISEASES), found),
     wastewater: buildWastewater(foundWastewater, names.ort),
   };
 }
@@ -119,7 +148,7 @@ const STYLE = `
   header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 12px; }
   h2 { margin: 0; font-size: var(--ha-font-size-l, 18px); font-weight: 500; }
   h3 { margin: 0; font-size: var(--ha-font-size-m, 14px); font-weight: 500; }
-  .part { margin-top: 20px; }
+  .part { margin-top: 12px; }
   .part + table { margin-top: 4px; }
   .week, .source, th { color: var(--secondary-text-color); font-size: var(--ha-font-size-s, 12px); }
   .week span { display: inline-block; white-space: pre; }
@@ -148,6 +177,16 @@ const STYLE = `
   .rot .dot { background: var(--red-color, #e53935); }
   .number { min-width: 2.6em; text-align: right; }
   button ha-icon { --mdc-icon-size: 18px; color: var(--secondary-text-color); }
+  .source { display: flex; align-items: center; justify-content: space-between; }
+  .info { flex: none; width: 44px; justify-content: center; margin-right: -12px; }
+  .info ha-icon { --mdc-icon-size: 20px; }
+  .info[aria-expanded="true"] ha-icon { color: var(--primary-color); }
+  .help { padding: 4px 12px; border-radius: 8px; background: var(--secondary-background-color); font-size: var(--ha-font-size-s, 12px); line-height: 1.5; }
+  .help p { margin: 8px 0; }
+  .help table { margin: 0; }
+  .help tr { border: 0; }
+  .help th { padding: 2px 0; font-size: inherit; }
+  .help .dot { display: inline-block; width: 10px; height: 10px; }
   @container (max-width: 300px) { button { gap: 4px; padding: 0 2px; } }
 `;
 
@@ -228,10 +267,37 @@ class SeuchenampelCard extends (globalThis.HTMLElement ?? class {}) {
     }
     parts.push(
       element("table", {}, element("thead", {}, head), element("tbody", {}, ...rows(view.rows))),
-      element("div", { className: "source", textContent: "Gemeldete Fälle je 100.000 · Quelle: RKI" }),
+      ...this._source("cases", "Gemeldete Fälle je 100.000 · Quelle: RKI", view.limits),
     );
     if (wastewater) parts.push(...this._wastewater(wastewater, rows));
     root.replaceChildren(element("style", { textContent: STYLE }), element("ha-card", {}, ...parts));
+  }
+
+  /** Quellenzeile mit Info-Symbol; Antippen klappt die Erklärung auf, auch auf dem Handy. */
+  _source(part, text, limits) {
+    const open = (this._open ??= new Set());
+    const colour = (level, value) => element("td", { className: level },
+      element("span", { className: "dot" }), ` ab ${value}`);
+    const help = element(
+      "div", { className: "help", id: `help-${part}`, hidden: !open.has(part) },
+      ...HELP[part].map((textContent) => element("p", { textContent })),
+      element("table", {}, element("tbody", {}, ...limits.map(({ name, yellow, red }) =>
+        element("tr", {}, element("th", { scope: "row", textContent: name }), colour("gelb", yellow), colour("rot", red)),
+      ))),
+      element("p", { textContent: HELP_COLOURS }),
+    );
+    const label = "Werte erklären";
+    const button = element("button", { type: "button", className: "info", title: label, ariaLabel: label },
+      icon("mdi:information-outline"));
+    button.setAttribute("aria-controls", help.id);
+    button.setAttribute("aria-expanded", String(!help.hidden));
+    button.addEventListener("click", () => {
+      help.hidden = !help.hidden;
+      button.setAttribute("aria-expanded", String(!help.hidden));
+      if (help.hidden) open.delete(part);
+      else open.add(part);
+    });
+    return [element("div", { className: "source" }, element("span", { textContent: text }), button), help];
   }
 
   _wastewater(view, rows) {
@@ -249,7 +315,7 @@ class SeuchenampelCard extends (globalThis.HTMLElement ?? class {}) {
     return [
       element("header", { className: "part" }, title, element("span", { className: "week", textContent: view.week })),
       table,
-      element("div", { className: "source", textContent: "Tausend Genkopien je Liter · Quelle: RKI, AMELAG" }),
+      ...this._source("wastewater", "Tausend Genkopien je Liter · Quelle: RKI, AMELAG", view.limits),
     ];
   }
 

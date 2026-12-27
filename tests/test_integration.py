@@ -44,6 +44,7 @@ async def test_acht_sensoren(hass, entry, fetch):
     assert state.state == "15.1"
     assert state.attributes["stufe"] == "rot"
     assert state.attributes["trend"] == "steigend"
+    assert (state.attributes["gelb_ab"], state.attributes["rot_ab"]) == (5, 15)
     assert state.attributes["fallzahl"] == 12640
     assert state.attributes["region"] == "deutschland"
     assert state.attributes["ort"] == "Deutschland"
