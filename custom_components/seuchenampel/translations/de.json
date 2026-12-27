@@ -34,11 +34,38 @@
         },
         "data_description": {
           "ort": "Kleinere Städte und Gemeinden sind in ihrem Landkreis enthalten."
+        },
+        "sections": {
+          "abwasser": {
+            "name": "Abwasser",
+            "description": "Viruslast in Tausend Genkopien je Liter. Norovirus wird im Abwasser nicht gemessen.",
+            "data": {
+              "messstelle": "Messstelle",
+              "abwasser_corona_gelb": "Corona: gelb ab",
+              "abwasser_corona_rot": "Corona: rot ab",
+              "abwasser_grippe_gelb": "Grippe: gelb ab",
+              "abwasser_grippe_rot": "Grippe: rot ab",
+              "abwasser_rsv_gelb": "RSV: gelb ab",
+              "abwasser_rsv_rot": "RSV: rot ab"
+            },
+            "data_description": {
+              "messstelle": "„Automatisch“ nimmt die Kläranlage deiner Stadt, wenn es dort eine gibt. In Landkreisen wähle eine Messstelle in der Nähe."
+            }
+          }
         }
       }
     },
     "error": {
-      "gelb_ueber_rot": "Gelb muss unter Rot liegen."
+      "gelb_ueber_rot": "Gelb muss unter Rot liegen.",
+      "abwasser_gelb_ueber_rot": "Abwasser: Gelb muss unter Rot liegen."
+    }
+  },
+  "selector": {
+    "messstelle": {
+      "options": {
+        "auto": "Automatisch",
+        "keine": "Keine"
+      }
     }
   }
 }

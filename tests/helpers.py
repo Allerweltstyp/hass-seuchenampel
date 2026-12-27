@@ -20,3 +20,17 @@ def example(week=(2026, 51), ort="03403", **changes):
         region, disease = key.split("_")
         data["values"][region][disease]["inzidenz"] = value
     return data
+
+
+def example_wastewater(end="2026-12-16", site="Oldenburg", **changes):
+    """Abwasserstand; Änderungen als region_krankheit=Viruslast in Tausend."""
+    loads = {
+        "ort": {"corona": (383.7, 239.5), "grippe": (13.4, 26.4), "rsv": (7.4, 6.6)},
+        "deutschland": {"corona": (229.8, 150.3), "grippe": (20.3, 13.5), "rsv": (5.1, 4.1)},
+    }
+    values = {region: {disease: {"viruslast": now, "viruslast_vorwoche": before, "unter_grenze": False, "bis": end}
+                       for disease, (now, before) in cells.items()} for region, cells in loads.items()}
+    for key, value in changes.items():
+        region, disease = key.split("_")
+        values[region][disease]["viruslast"] = value
+    return {"standort": site, "standorte": ["Kiel", "Oldenburg"], "values": values}

@@ -44,3 +44,15 @@ Andere Orte, weitere Krankheiten, Prognosen, medizinische Empfehlungen. Abwasser
 - Ortswechsel: neue Sensoren, die alten werden entfernt, keine Nachricht durch den Wechsel.
 - Fehlt für einen kleinen Ort eine Woche ganz, gab es keine Meldung (0). Hat er gar keine Zeile, ist das ein Fehler.
 - Bestehende Einrichtungen aus 1.0 bleiben bei Oldenburg, mit Sensoren, Schwellen und Verlauf.
+
+## Ergänzung 1.2: Abwasser
+
+Von Marcel gewünscht am 2026-12-27: Abwasserwerte ergänzen, mit eigenen Schwellen, ohne Norovirus.
+
+- Quelle ist der AMELAG-Datensatz des RKI auf GitHub. Die kleine Deutschland-Datei wird zweimal täglich
+  geprüft, die große Datei mit allen Messstellen nur geladen, wenn dort neue Werte stehen.
+- Eigener Abruf und eigener Speicher: Fällt das Abwasser aus, bleiben die Meldezahlen unberührt.
+- Voreingestellte Schwellen (Tausend Genkopien je Liter): Corona 100/250, Grippe 6/15, RSV 5/25. Bei
+  diesen Werten lag die bundesweite Inzidenz in den vergangenen Wintern etwa bei ihren eigenen Schwellen.
+- Rückblick Oldenburg: Die Grippe wurde im Abwasser 0 bis 4 Wochen früher gelb als bei den Meldezahlen,
+  RSV in zwei Wintern 6 Wochen früher. Für Corona zeigt sich kein klarer Vorsprung.

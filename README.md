@@ -2,7 +2,9 @@
 
 Eine Dashboard-Karte, die zeigt, wie stark Corona, Grippe, Norovirus und RSV gerade an deinem
 Ort und in Deutschland umgehen. Auswählbar sind alle Städte und Landkreise in Deutschland. Die Daten kommen vom Robert Koch-Institut
-([SurvStat@RKI](https://survstat.rki.de/)), eine Anmeldung ist nicht nötig.
+([SurvStat@RKI](https://survstat.rki.de/)), eine Anmeldung ist nicht nötig. Als Frühwarnung zeigt die
+Karte zusätzlich, wie viel Corona, Grippe und RSV im Abwasser gemessen wird
+([AMELAG](https://github.com/robert-koch-institut/Abwassersurveillance_AMELAG)).
 
 ![Karte in hellem und dunklem Design](docs/bilder/karte.png)
 
@@ -31,11 +33,19 @@ Danach:
 Auf dem Dashboard die Karte bearbeiten und *Überschrift anzeigen* ausschalten oder eine eigene
 Überschrift eintragen. In YAML: `show_title: false` oder `title: Meine Überschrift`.
 
+Der Abwasser-Teil lässt sich mit *Abwasserwerte anzeigen* ausblenden (`show_wastewater: false`).
+
 ## Ort wechseln
 
 *Einstellungen › Geräte & Dienste › Seuchenampel › Konfigurieren*. Kleinere Städte und Gemeinden
 sind in ihrem Landkreis enthalten. Für Berlin gibt es die ganze Stadt und die einzelnen Bezirke.
 Beim Wechsel entstehen neue Sensoren für den neuen Ort, die des alten Orts werden entfernt.
+
+## Messstelle für das Abwasser
+
+Gemessen wird an rund 75 Kläranlagen. Gibt es in deiner Stadt eine, wird sie automatisch genommen,
+bei mehreren die mit den meisten angeschlossenen Einwohnern. In allen anderen Orten steht in der
+Ortsspalte „keine Messstelle“. Unter *Konfigurieren › Abwasser* kannst du dann eine in der Nähe wählen.
 
 ## Farben ändern
 
@@ -49,6 +59,15 @@ gemeldete Fälle je 100.000 Einwohner und Woche:
 | Norovirus | 3 | 6 |
 | RSV | 1 | 4 |
 
+Für das Abwasser gelten eigene Schwellen, in Tausend Genkopien je Liter. Norovirus misst das RKI
+dort nicht.
+
+| Krankheit | Gelb ab | Rot ab |
+| --- | --- | --- |
+| Corona | 100 | 250 |
+| Grippe | 6 | 15 |
+| RSV | 5 | 25 |
+
 Die Werte sind an den Wintern 2023/24 bis 2025/26 ausgerichtet. Es sind **keine offiziellen
 Warnstufen**. Grau bedeutet, dass die Daten veraltet sind.
 
@@ -61,7 +80,8 @@ gemeinsame Nachricht.
 
 Für eigene Automationen gibt es das Ereignis `seuchenampel_farbe_gestiegen` mit `text` und
 `anstiege` sowie an jedem Sensor die Attribute `stufe` (`gruen`, `gelb`, `rot`, `grau`),
-`trend`, `fallzahl`, `woche`, `region` (`ort` oder `deutschland`) und `ort` (Name).
+`trend`, `fallzahl`, `woche`, `region` (`ort` oder `deutschland`) und `ort` (Name). Die
+Abwassersensoren tragen das Attribut `quelle: abwasser` und statt der Woche `bis` (Datum).
 
 ## Wie die Zahlen zu lesen sind
 
@@ -75,6 +95,14 @@ Für eigene Automationen gibt es das Ereignis `seuchenampel_farbe_gestiegen` mit
   Woche stark springen.
 - „Oldenburg“ ist die Stadt, „Landkreis Oldenburg“ der Landkreis. Das gilt für alle Orte mit
   gleichem Namen.
+- Abwasserwerte hängen nicht davon ab, ob jemand zum Arzt geht oder getestet wird, und sind deshalb
+  auch an Feiertagen aussagekräftig. Sie sagen aber nicht, wie viele Menschen krank sind, und
+  schwanken an einzelnen Messstellen stark. Ein einzelner Ausschlag kann Zufall sein.
+- Das RKI veröffentlicht Abwasserwerte wöchentlich, die Messwoche endet mittwochs. Der Pfeil
+  erscheint nach oben oder unten ab Faktor 1,3 zur Vorwoche. Nach drei Wochen ohne neue Werte
+  wird die Anzeige grau.
+- Kläranlagen sind untereinander nur bedingt vergleichbar. Passe die Schwellen an, wenn die Farben
+  an deinem Ort dauerhaft nicht passen.
 - Antwortet das RKI nicht, bleiben die letzten Werte stehen.
 
 ## Entwicklung
@@ -90,4 +118,5 @@ node --test tests/card.test.mjs
 [Entwurf](docs/superpowers/specs/2026-12-23-seuchenampel-design.md) ·
 [Umsetzungsplan](docs/superpowers/plans/2026-12-23-seuchenampel.md)
 
-Daten: Robert Koch-Institut, SurvStat@RKI 2.0, https://survstat.rki.de
+Daten: Robert Koch-Institut, SurvStat@RKI 2.0, https://survstat.rki.de\
+Abwasser: Robert Koch-Institut, Abwassersurveillance AMELAG, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de), Wochenmittel und Farben eigene Berechnung

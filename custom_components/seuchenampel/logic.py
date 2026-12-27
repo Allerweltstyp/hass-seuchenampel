@@ -11,7 +11,7 @@ type Data = dict[str, Any]
 GREEN, YELLOW, RED, GREY = "gruen", "gelb", "rot", "grau"
 RISING, STEADY, FALLING = "steigend", "gleichbleibend", "fallend"
 
-_RANK = {GREEN: 0, YELLOW: 1, RED: 2}
+RANK = {GREEN: 0, YELLOW: 1, RED: 2}
 _WEDNESDAY = 2
 _STALE_AFTER = timedelta(days=14)
 _TREND_MIN_CASES = 10
@@ -92,7 +92,7 @@ def rises(
             limits = thresholds[disease]
             now = level(cell["inzidenz"], *limits)
             before = level(old["values"][region][disease]["inzidenz"], *limits)
-            if _RANK[now] > _RANK[before]:
+            if RANK[now] > RANK[before]:
                 found.append(
                     {"region": region, "krankheit": disease, "stufe": now, "inzidenz": cell["inzidenz"]}
                 )

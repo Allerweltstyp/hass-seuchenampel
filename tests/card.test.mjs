@@ -44,7 +44,7 @@ test("Zahl mit Komma, Farbe und Trend auch als Text", () => {
 });
 
 test("Hinweise für Feiertage und veraltete Daten", () => {
-  assert.equal(buildView(hass({ feiertage: true })).notice, "Feiertage, Werte vermutlich zu niedrig");
+  assert.equal(buildView(hass({ feiertage: true })).notice, "Feiertage, Meldezahlen vermutlich zu niedrig");
   assert.equal(buildView(hass({ feiertage: true, veraltet: true })).notice, "Daten veraltet");
 });
 
@@ -99,4 +99,45 @@ test("Überschrift: voreingestellt, eigene oder ausgeblendet", () => {
   assert.equal(buildHeadline({ title: "Viren" }), "Viren");
   assert.equal(buildHeadline({ title: "Viren", show_title: true }), "Viren");
   assert.equal(buildHeadline({ title: "Viren", show_title: false }), "");
+});
+
+function withWastewater(site) {
+  const h = hass();
+  for (const [region, ort] of [["ort", site], ["deutschland", "Deutschland"]]) {
+    if (!ort) continue;
+    for (const krankheit of ["corona", "grippe", "rsv"]) {
+      const id = `sensor.w_${region}_${krankheit}`;
+      h.entities[id] = { platform: "seuchenampel" };
+      h.states[id] = {
+        state: "13.4",
+        attributes: {
+          quelle: "abwasser", region, ort, krankheit, stufe: "rot", trend: "fallend", bis: "2026-12-16",
+          woche_text: "Woche bis 16.12.", unter_bestimmungsgrenze: false, veraltet: false,
+        },
+      };
+    }
+  }
+  return h;
+}
+
+test("Abwasser: eigener Teil ohne Norovirus, Meldezahlen bleiben unberührt", () => {
+  const view = buildView(withWastewater("Oldenburg"));
+  assert.equal(view.rows[1].cells[0].text, "6,2");
+  assert.equal(view.week, "KW 51 · 14.–20.12.");
+  assert.equal(view.regions[0], "Landkreis Ammerland");
+  assert.deepEqual(view.wastewater.rows.map((r) => r.name), ["Corona", "Grippe", "RSV"]);
+  assert.equal(view.wastewater.site, "Oldenburg");
+  assert.equal(view.wastewater.week, "Woche bis 16.12.");
+  assert.equal(
+    view.wastewater.rows[1].cells[0].label,
+    "Grippe im Abwasser, Oldenburg: 13,4 Tausend Genkopien je Liter, rot, fallend, Woche bis 16.12.",
+  );
+});
+
+test("Abwasser: Messstelle nur nennen, wenn sie anders heißt als der Ort", () => {
+  assert.equal(buildView(withWastewater("Landkreis Ammerland")).wastewater.site, "");
+  const none = buildView(withWastewater(null)).wastewater;
+  assert.equal(none.site, "keine Messstelle");
+  assert.equal(none.rows[0].cells[0].text, "–");
+  assert.equal(buildView(hass()).wastewater, null);
 });

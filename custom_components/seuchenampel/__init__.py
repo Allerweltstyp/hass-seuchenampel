@@ -14,7 +14,13 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
 from .const import CONF_PLACE, DOMAIN
-from .coordinator import OLDENBURG, SeuchenampelConfigEntry, SeuchenampelCoordinator
+from .coordinator import (
+    OLDENBURG,
+    SeuchenampelConfigEntry,
+    SeuchenampelCoordinator,
+    SeuchenampelData,
+    WastewaterCoordinator,
+)
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 PLATFORMS = [Platform.SENSOR]
@@ -66,8 +72,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: SeuchenampelConfigEntry)
     coordinator = SeuchenampelCoordinator(hass, entry)
     await coordinator.async_load()
     await coordinator.async_config_entry_first_refresh()
-    entry.runtime_data = coordinator
+    wastewater = WastewaterCoordinator(hass, entry)
+    await wastewater.async_load()
+    entry.runtime_data = SeuchenampelData(coordinator, wastewater)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    # Der erste Abruf lädt eine große Datei und soll den Start nicht aufhalten
+    entry.async_create_background_task(hass, wastewater.async_refresh(), f"{DOMAIN} Abwasser")
     return True
 
 
@@ -77,3 +87,4 @@ async def async_unload_entry(hass: HomeAssistant, entry: SeuchenampelConfigEntry
 
 async def async_remove_entry(hass: HomeAssistant, entry: SeuchenampelConfigEntry) -> None:
     await SeuchenampelCoordinator(hass, entry).async_forget()
+    await WastewaterCoordinator(hass, entry).async_forget()

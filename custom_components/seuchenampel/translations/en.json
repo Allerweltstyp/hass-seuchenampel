@@ -34,11 +34,38 @@
         },
         "data_description": {
           "ort": "Smaller towns are included in their district."
+        },
+        "sections": {
+          "abwasser": {
+            "name": "Wastewater",
+            "description": "Viral load in thousand gene copies per litre. Norovirus is not measured in wastewater.",
+            "data": {
+              "messstelle": "Sampling site",
+              "abwasser_corona_gelb": "COVID-19: yellow from",
+              "abwasser_corona_rot": "COVID-19: red from",
+              "abwasser_grippe_gelb": "Influenza: yellow from",
+              "abwasser_grippe_rot": "Influenza: red from",
+              "abwasser_rsv_gelb": "RSV: yellow from",
+              "abwasser_rsv_rot": "RSV: red from"
+            },
+            "data_description": {
+              "messstelle": "\"Automatic\" uses the treatment plant of your city, if there is one. For rural districts, choose a site nearby."
+            }
+          }
         }
       }
     },
     "error": {
-      "gelb_ueber_rot": "Yellow must be below red."
+      "gelb_ueber_rot": "Yellow must be below red.",
+      "abwasser_gelb_ueber_rot": "Wastewater: yellow must be below red."
+    }
+  },
+  "selector": {
+    "messstelle": {
+      "options": {
+        "auto": "Automatic",
+        "keine": "None"
+      }
     }
   }
 }
